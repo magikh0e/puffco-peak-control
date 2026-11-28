@@ -1,13 +1,13 @@
-import { LoraxClient, requestOptions } from './lorax.js?v=17';
-import { PuffcoDevice, LIMITS, LUMA, cToF, fToC } from './device.js?v=17';
-import { renderLibrary, syncLibrary, keepProfile, profileSpec } from './library.js?v=17';
-import { VERSION, showVersion } from './version.js?v=17';
+import { LoraxClient, requestOptions } from './lorax.js?v=18';
+import { PuffcoDevice, LIMITS, LUMA, cToF, fToC } from './device.js?v=18';
+import { renderLibrary, syncLibrary, keepProfile, profileSpec } from './library.js?v=18';
+import { VERSION, showVersion } from './version.js?v=18';
 
 const $ = (id) => document.getElementById(id);
 const DEMO = new URLSearchParams(location.search).has('demo');
 // The release version lives in version.js. BUILD follows the ?v= numbers on
 // the imports and changes with every deploy, released or not.
-const BUILD = '2026-11-16.17';
+const BUILD = '2026-11-28.18';
 const ABOUT = `Peak Pro Control v${VERSION} (build ${BUILD})`;
 
 const store = {
@@ -111,7 +111,7 @@ async function connect() {
   try {
     setConn('busy', 'Choosing a device');
     if (DEMO) {
-      const { requestMockDevice } = await import('./mock-device.js?v=17');
+      const { requestMockDevice } = await import('./mock-device.js?v=18');
       const mode = new URLSearchParams(location.search).get('demo');
       device = await requestMockDevice({
         unpaired: mode === 'unpaired', needsBond: ['pairing', 'stuck', 'notpaired'].includes(mode),

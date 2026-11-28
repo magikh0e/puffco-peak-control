@@ -19,6 +19,11 @@ export const FIELDS = {
    "type": "float32",
    "rw": "r"
   },
+  "heaterPower": {
+   "path": "/p/htr/pwr",
+   "type": "float32",
+   "rw": "r"
+  },
   "operatingState": {
    "path": "/p/app/stat/id",
    "type": "uint8",
@@ -85,6 +90,11 @@ export const FIELDS = {
   },
   "battVolts": {
    "path": "/p/bat/volt",
+   "type": "float32",
+   "rw": "r"
+  },
+  "batteryCurrent": {
+   "path": "/p/bat/curr",
    "type": "float32",
    "rw": "r"
   },
@@ -446,6 +456,12 @@ export const FIELDS = {
    "div": 10,
    "rw": "r"
   },
+  "heaterPower": {
+   "path": "/p/htr/pwr",
+   "type": "int32",
+   "div": 1000,
+   "rw": "r"
+  },
   "operatingState": {
    "path": "/p/app/stat/id",
    "type": "uint8",
@@ -504,6 +520,12 @@ export const FIELDS = {
   },
   "battVolts": {
    "path": "/p/bat/volt",
+   "type": "int32",
+   "div": 1000,
+   "rw": "r"
+  },
+  "batteryCurrent": {
+   "path": "/p/bat/curr",
    "type": "int32",
    "div": 1000,
    "rw": "r"
