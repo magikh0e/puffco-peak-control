@@ -147,6 +147,8 @@ button, input, select { font: inherit; color: inherit; }
 .btn-primary { background: var(--graphite); color: var(--porcelain); }
 .btn-primary:hover { opacity: 0.88; }
 .btn-heat { background: var(--glow); color: var(--on-glow); }
+/* The heat button at rest after a cycle: neutral, so it can't pass for the heat action. */
+.btn-heat[data-rest], .btn-heat[data-rest]:hover { background: transparent; border-color: var(--hairline); color: var(--ash); opacity: 1; cursor: default; }
 .btn-stop { background: transparent; border-color: var(--alarm); color: var(--alarm); }
 .btn-stop:hover { background: color-mix(in oklab, var(--alarm) 10%, transparent); }
 .btn-quiet {

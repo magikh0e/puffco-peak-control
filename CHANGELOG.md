@@ -9,6 +9,12 @@ shown in the app comes from `VERSION` in `js/version.js`.
 
 ## [Unreleased]
 
+### Fixed
+
+- After you press Stop, the heat button no longer comes back ready to tap in the same spot. It
+  reads "Stopped" (or "Finished" when a cycle ends on its own) and ignores taps while the device
+  cools down and for 3 seconds after, so a second tap meant for Stop can't start a new cycle.
+
 ## [1.3.0] - 2026-11-16
 
 ### Added

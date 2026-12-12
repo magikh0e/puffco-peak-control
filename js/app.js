@@ -1,13 +1,13 @@
-import { LoraxClient, requestOptions } from './lorax.js?v=18';
-import { PuffcoDevice, LIMITS, LUMA, cToF, fToC } from './device.js?v=18';
-import { renderLibrary, syncLibrary, keepProfile, profileSpec } from './library.js?v=18';
-import { VERSION, showVersion } from './version.js?v=18';
+import { LoraxClient, requestOptions } from './lorax.js?v=19';
+import { PuffcoDevice, LIMITS, LUMA, cToF, fToC } from './device.js?v=19';
+import { renderLibrary, syncLibrary, keepProfile, profileSpec } from './library.js?v=19';
+import { VERSION, showVersion } from './version.js?v=19';
 
 const $ = (id) => document.getElementById(id);
 const DEMO = new URLSearchParams(location.search).has('demo');
 // The release version lives in version.js. BUILD follows the ?v= numbers on
 // the imports and changes with every deploy, released or not.
-const BUILD = '2026-11-28.18';
+const BUILD = '2026-12-11.19';
 const ABOUT = `Peak Pro Control v${VERSION} (build ${BUILD})`;
 
 const store = {
@@ -27,6 +27,12 @@ const state = {
   pollTimer: null,
   slowAt: 0,
   log: [],
+  // After a heat cycle ends, the heat button rests (see renderLive).
+  wasHeating: false,
+  stopRequested: false,
+  restUntil: 0,
+  restReason: null,
+  restTimer: null,
 };
 
 // ---------- units ----------
@@ -62,6 +68,11 @@ function phase() {
   return PHASE[stateName()] ?? 'idle';
 }
 const isHeating = () => ['preheat', 'active'].includes(phase());
+// The heat button comes back where Stop was. It stays inert while the device
+// cools down and for REST_MS after heating ends, so a second tap meant for
+// Stop can't start a new cycle.
+const REST_MS = 3000;
+const REST_TEXT = { stopped: 'Stopped', finished: 'Finished' };
 
 // ---------- color ----------
 const toHex = ({ r, g, b }) => `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
@@ -111,7 +122,7 @@ async function connect() {
   try {
     setConn('busy', 'Choosing a device');
     if (DEMO) {
-      const { requestMockDevice } = await import('./mock-device.js?v=18');
+      const { requestMockDevice } = await import('./mock-device.js?v=19');
       const mode = new URLSearchParams(location.search).get('demo');
       device = await requestMockDevice({
         unpaired: mode === 'unpaired', needsBond: ['pairing', 'stuck', 'notpaired'].includes(mode),
@@ -248,6 +259,8 @@ function showConnectError(err) {
 function onDisconnect() {
   state.connected = false;
   clearTimeout(state.pollTimer);
+  clearTimeout(state.restTimer);
+  Object.assign(state, { wasHeating: false, stopRequested: false, restUntil: 0, restReason: null });
   setConn('idle', 'Disconnected');
   showConnectedUI(false);
   renderLive();
@@ -334,13 +347,29 @@ function renderLive() {
   $('v-chamber').textContent = chamber && chamber !== 'None' ? chamber : chamber === 'None' ? 'Not attached' : '--';
 
   const heating = isHeating();
+  if (state.wasHeating && !heating) {
+    state.restUntil = Date.now() + REST_MS;
+    state.restReason = state.stopRequested ? 'stopped' : 'finished';
+    state.stopRequested = false;
+  }
+  state.wasHeating = heating;
+  const restLeft = state.restUntil - Date.now();
+  const resting = state.connected && !heating && (ph === 'fade' || restLeft > 0);
+  clearTimeout(state.restTimer);
+  if (resting && restLeft > 0) state.restTimer = setTimeout(renderLive, restLeft + 50);
+  if (!resting) state.restReason = null;
+
   $('btn-start').hidden = heating;
   $('btn-stop').hidden = !heating;
   $('adjust-row').hidden = !heating;
   $('btn-add-temp').textContent = isF() ? `+${LIMITS.addTempF}°F` : `+${LIMITS.addTempC}°C`;
   $('btn-add-time').textContent = `+${LIMITS.addTimeSec} s`;
   const p = state.profiles[state.selected];
-  $('btn-start').textContent = p?.name ? `Heat with ${p.name}` : 'Start heating';
+  const start = $('btn-start');
+  start.disabled = resting;
+  start.toggleAttribute('data-rest', resting);
+  start.textContent = resting ? REST_TEXT[state.restReason] ?? 'Cooling down'
+    : p?.name ? `Heat with ${p.name}` : 'Start heating';
 
   for (const b of document.querySelectorAll('.pdot')) {
     b.setAttribute('aria-checked', String(Number(b.dataset.index) === activeProfileIndex()));
@@ -691,7 +720,13 @@ function init() {
     poll();
   }));
   $('btn-stop').addEventListener('click', () => act(async () => {
-    await state.dev.stopHeatCycle();
+    state.stopRequested = true;
+    try {
+      await state.dev.stopHeatCycle();
+    } catch (err) {
+      state.stopRequested = false;
+      throw err;
+    }
     poll();
   }, 'Heating stopped'));
   $('btn-add-temp').addEventListener('click', () => act(async () => {
