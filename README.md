@@ -14,7 +14,9 @@ Want it in Home Assistant instead? [ha-puffco-peak](https://github.com/magikh0e/
 
 ## Demo
 
-https://github.com/user-attachments/assets/8b361ceb-9b36-45df-933a-c7a38f72fa06
+
+https://github.com/user-attachments/assets/ff6077c7-cbf3-440b-b965-19fcbf5aca5f
+
 
 *A 47-second walkthrough.*
 
